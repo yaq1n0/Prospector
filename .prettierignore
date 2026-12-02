@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.local/
+# The sample workspace is copied as-is by users; keep it byte-for-byte.
+.local.example/
+.claude/
+pnpm-lock.yaml
+# Markdown is prose that agents and humans edit; markdownlint checks it instead.
+*.md

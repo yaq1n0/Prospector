@@ -1,0 +1,16 @@
+{
+  "config": {
+    "default": true,
+    // Prose is written one paragraph per line; wrapping would churn every edit.
+    "MD013": false,
+    // House style puts a heading/list/table directly under its heading, with no blank line.
+    "MD022": false,
+    "MD032": false,
+    "MD058": false,
+    // Tables are hand-aligned for readability in raw form; no enforced pipe spacing.
+    "MD060": false,
+  },
+  "globs": ["**/*.md"],
+  // .local.example/ is a sample copied as-is; .claude/skills symlinks to .agents/skills.
+  "ignores": ["node_modules/**", ".local/**", ".local.example/**", ".claude/**"],
+}

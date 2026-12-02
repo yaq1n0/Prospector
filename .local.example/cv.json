@@ -1,0 +1,27 @@
+{
+  "basics": {
+    "name": "Ada Example",
+    "label": "Software Engineer",
+    "location": { "city": "London", "countryCode": "GB" },
+    "profiles": [{ "network": "GitHub", "username": "ada-example", "url": "https://github.com/ada-example" }]
+  },
+  "work": [
+    {
+      "name": "Acme Widgets Ltd",
+      "position": "Software Engineer",
+      "startDate": "2023-01",
+      "highlights": [
+        "Replace these with real, specific achievements: what you built, how, and the measurable result."
+      ]
+    }
+  ],
+  "education": [
+    { "institution": "Example University", "studyType": "BSc", "area": "Computer Science", "startDate": "2019", "endDate": "2022" }
+  ],
+  "projects": [
+    { "name": "example-project", "description": "One line on what it is and why it's interesting.", "keywords": ["TypeScript"], "url": "https://github.com/ada-example/example-project" }
+  ],
+  "skills": [
+    { "name": "Languages", "keywords": ["TypeScript", "Python"] }
+  ]
+}
