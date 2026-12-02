@@ -43,5 +43,6 @@ Edits are proposals: the user reviews them before anything ships.
 
 ## Learned
 Generic only; candidate-specific notes are in `.local/learned/refine.md`.
+- Stay on scope: refine is about what the candidate puts out (CV, profile, search targets). Per-posting uncertainty (sponsorship or right-to-work wording, salary, location doubts) belongs on that job: a ledger `notes` update and the `research` brief, not the refine report.
 - Keyword-count blind spots: "Testing" doesn't match TDD/Vitest/Playwright; "APIs" doesn't match "REST"; "Security"/"Customers" match boilerplate. Read the sentences before claiming a gap.
 - Ledger URLs for Greenhouse custom career sites (e.g. careers pages on the company's own domain) don't carry the board slug; the script takes it from the ledger id minus hyphens (acme-widgets → acmewidgets). Workable descriptions come from `api/v2/accounts/<slug>/jobs/<shortcode>`.
