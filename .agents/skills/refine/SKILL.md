@@ -37,6 +37,14 @@ Edits are proposals: the user reviews them before anything ships.
 3. Make the edits. Then run `cvRefreshCommand` (if set) and the repo's own checks (tests, lint, type-check, as its README/scripts define them) and confirm they still pass and `.local/cv.json` reflects the change.
 4. **Never commit, push, publish or deploy** in the CV's repo (e.g. skip any script that renders or uploads the CV). Leave the edits uncommitted and tell the user to review them with `git -C <repo> diff` (or against the `.bak`).
 
+## Measuring CV changes (optional, costs model calls)
+`scripts/cv-eval/` screens CV variants against ledger postings with LLM screeners via `claude -p`. Work dir `.local/refine/cv-eval/` (variants, jobs, cached results); usage at the top of `ev.py`.
+1. Baseline text: render the CV to PDF and extract its text (what a screener sees), e.g. with `pypdf`. Write `variants/base.txt`. Jobs: `jobs/<k>.txt` (company, title, location, posting text) + `jobs/manifest.json`; include ~10 top fits, a few weak fits, 2–3 clearly off-target roles (validity check) and some held-out roles not used for tuning.
+2. One change per variant (`mk.py`). Screen with Haiku pairwise (`ev.py pairs base v1 v2 ... --model haiku --jobs eval`, ~28 calls each), confirm winners with Sonnet pairwise (`--jobs top`). Keep PAR <= ~24: hundreds of parallel CLI calls time out.
+3. Controls every time the baseline changes: an identical copy (expect all ties), a generic filler bullet (the "more content" floor), a repeated keyword (repetition shouldn't win). A change counts only if it clears the filler floor; a cut counts as free if it stays within noise.
+4. Outcome check before stopping: Sonnet absolute `score` of old vs new on all jobs, 2 repeats. If absolute scores and advances stay flat while pairwise keeps finding wins, stop: you're tuning the judge, not the outcome.
+Learned (2026-12): Haiku agrees with Sonnet on pairwise winners (~26/28) but not on effect sizes, so use Haiku only to screen. Sonnet absolute scores repeat within ~2 points. Pairwise rewards new relevant information, not repetition or generic filler (much). Cuts of relevant content lose pairwise even when they'd help a human skim; nothing here measures a human skim. A right-to-work line can dominate everything else: test it separately (with and without a "employer holds a sponsor licence" note in the prompt) and treat it as the user's decision.
+
 ## Get better every run
 - Generic method (keyword blind spots, fetch quirks, steps that work): update this file and the scripts; commit with the reason. Tune `KEYWORDS` in `scripts/postings.ts` when a count is misleading.
 - About this candidate (what the user accepted vs rejected and why, open gaps, CV source layout): `.local/learned/refine.md`, never committed.
