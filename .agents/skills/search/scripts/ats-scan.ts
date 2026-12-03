@@ -10,7 +10,7 @@
 // `location` is reduced to the profile-relevant parts (src/location.ts; raw ATS text in `rawLocation`);
 // `posted_at` is the ATS publish date as YYYY-MM-DD (per-ATS field noted in board()).
 // ~1 req/sec per host; no auth, no personal headers. Importable: exports board() and toDate().
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { relevantLocation } from "../../../../src/location";
 
@@ -228,4 +228,5 @@ async function main() {
   console.log(report.join("\n"));
   for (const p of out) console.log(`${p.company} | ${p.title} | ${p.location} | ${p.posted_at ?? "?"} | ${p.salary ?? ""} | ${p.flags.join(",")} | ${p.url}`);
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+// realpath: the skill may be run through the .claude/skills symlink
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main();

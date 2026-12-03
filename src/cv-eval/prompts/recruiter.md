@@ -22,7 +22,7 @@ JOB POSTING:
 {{JOB}}
 </job>
 
-CANDIDATE CV (plain text extracted from PDF; layout may be imperfect):
+CANDIDATE CV (markdown):
 <cv>
 {{CV}}
 </cv>

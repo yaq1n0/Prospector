@@ -12,5 +12,5 @@
   },
   "globs": ["**/*.md"],
   // .local.example/ is a sample copied as-is; .claude/skills symlinks to .agents/skills; cv-eval prompts are model input, not docs.
-  "ignores": ["node_modules/**", ".local/**", ".local.example/**", ".claude/**", ".agents/skills/refine/scripts/cv-eval/prompts/**"],
+  "ignores": ["node_modules/**", ".local/**", ".local.example/**", ".claude/**", "src/cv-eval/prompts/**"],
 }

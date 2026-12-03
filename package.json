@@ -7,6 +7,7 @@
     "dev": "vite --config ui/vite.config.ts",
     "ledger": "tsx src/ledger-cli.ts",
     "sponsors": "tsx src/sponsors-cli.ts",
+    "cv-eval": "tsx src/cv-eval-cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings src ui .agents && markdownlint-cli2",

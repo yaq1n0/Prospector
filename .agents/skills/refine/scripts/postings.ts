@@ -8,8 +8,9 @@
 // Fetching: one board request per company (Ashby has no single-posting API), via search's ats-scan board(); Workable uses the
 // public v2 single-job endpoint. ~1 req/sec per host (shared limiter in board()); no auth, no personal headers.
 // Weight = fit score (default 50) x2 for applied/interviewing/offer — the roles the candidate is actually targeting.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { board, type Posting } from "../../search/scripts/ats-scan";
 import { readAll, REPO_ROOT } from "../../../../src/ledger";
 import type { Job } from "../../../../src/types";
@@ -83,29 +84,21 @@ export const KEYWORDS: Record<string, RegExp> = {
   "Experiment/metrics": /experiment|a\/b|metrics|data[- ]driven/,
 };
 
-async function main() {
-  const args = process.argv.slice(2).filter((a) => a !== "--");
-  const out = args[0];
-  if (!out) {
-    console.error("usage: postings.ts <out.json> [--status a,b] [--min-fit N] [--cv path]");
-    process.exit(2);
-  }
-  const opt = (k: string) => {
-    const i = args.indexOf(k);
-    return i >= 0 ? args[i + 1] : undefined;
-  };
-  const statuses = (opt("--status") ?? "applied,interviewing,offer,rejected,ghosted,suggested").split(",");
-  const minFit = Number(opt("--min-fit") ?? 0);
-  const cvPath = resolve(opt("--cv") ?? resolve(REPO_ROOT, ".local/cv.json"));
-  if (!existsSync(cvPath)) {
-    console.error(`CV not found: ${cvPath}. Create .local/cv.json (symlink or copy, JSON Resume shape) or pass --cv.`);
-    process.exit(2);
-  }
-  const cv = readFileSync(cvPath, "utf8").toLowerCase();
+export interface FetchedPosting {
+  id: string;
+  company: string;
+  role: string;
+  fit?: number;
+  posted_at?: string;
+  status: string;
+  location?: string;
+  text: string;
+}
 
-  const jobs = readAll().filter((j) => statuses.includes(j.status) && (j.fit?.score ?? 0) >= minFit);
+/** Current posting text for each ledger job (gone/unsupported ones listed in `gone`). Also used by `pnpm cv-eval jobs`. */
+export async function fetchPostings(jobs: Job[]): Promise<{ fetched: FetchedPosting[]; gone: string[] }> {
   const boards = new Map<string, Posting[] | null>();
-  const fetched: { id: string; company: string; role: string; fit?: number; posted_at?: string; status: string; text: string }[] = [];
+  const fetched: FetchedPosting[] = [];
   const gone: string[] = [];
   for (const j of jobs) {
     const loc = locate(j);
@@ -137,8 +130,34 @@ async function main() {
       gone.push(j.id);
       continue;
     }
-    fetched.push({ id: j.id, company: j.company, role: j.role, fit: j.fit?.score, posted_at: j.posted_at, status: j.status, text });
+    fetched.push({ id: j.id, company: j.company, role: j.role, fit: j.fit?.score, posted_at: j.posted_at, status: j.status, location: j.location, text });
   }
+
+  return { fetched, gone };
+}
+
+async function main() {
+  const args = process.argv.slice(2).filter((a) => a !== "--");
+  const out = args[0];
+  if (!out) {
+    console.error("usage: postings.ts <out.json> [--status a,b] [--min-fit N] [--cv path]");
+    process.exit(2);
+  }
+  const opt = (k: string) => {
+    const i = args.indexOf(k);
+    return i >= 0 ? args[i + 1] : undefined;
+  };
+  const statuses = (opt("--status") ?? "applied,interviewing,offer,rejected,ghosted,suggested").split(",");
+  const minFit = Number(opt("--min-fit") ?? 0);
+  const cvPath = resolve(opt("--cv") ?? resolve(REPO_ROOT, ".local/cv.json"));
+  if (!existsSync(cvPath)) {
+    console.error(`CV not found: ${cvPath}. Create .local/cv.json (symlink or copy, JSON Resume shape) or pass --cv.`);
+    process.exit(2);
+  }
+  const cv = readFileSync(cvPath, "utf8").toLowerCase();
+
+  const jobs = readAll().filter((j) => statuses.includes(j.status) && (j.fit?.score ?? 0) >= minFit);
+  const { fetched, gone } = await fetchPostings(jobs);
 
   const weight = (f: (typeof fetched)[number]) => (f.fit ?? 50) * (["applied", "interviewing", "offer"].includes(f.status) ? 2 : 1);
   const total = fetched.reduce((s, f) => s + weight(f), 0);
@@ -159,4 +178,5 @@ async function main() {
     console.log(`${f.company} | ${f.role} | fit ${f.fit ?? "?"} | ${f.posted_at ?? "?"} | ${[...new Set(yrs)].join("; ") || "-"}`);
   }
 }
-main();
+// realpath: the skill may be run through the .claude/skills symlink
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main();

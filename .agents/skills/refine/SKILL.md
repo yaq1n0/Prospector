@@ -8,7 +8,7 @@ description: Gap analysis between what the market asks for (roles seen in the le
 Goal: specific changes that make the candidate's CV and profile match the target roles better — each with the reason it should improve the odds. Recurrent: each run builds on the last report.
 
 ## Inputs
-- `.local/learned/refine.md` — what earlier runs learned about this candidate (CV source layout, what was proposed, accepted, rejected). Read it first.
+- `.local/learned/refine.md` — what earlier runs learned about this candidate (what was proposed, accepted, rejected, and facts the user confirmed). Read it first.
 - `pnpm ledger list` — roles seen, with status. Weight `applied`/`interviewing`/`offer` and high-fit `suggested` roles most (the roles the candidate is targeting); `skipped` tells you what the candidate doesn't want.
 - Posting text for those roles: `pnpm tsx .agents/skills/refine/scripts/postings.ts .local/refine/postings-<date>.json [--min-fit N] [--status ...] [--cv path]` re-fetches every ledger posting (one board request per company, ~1 req/sec/host, reports gone ones), prints a keyword table (postings mentioning / fit-weighted % / in CV?) and the "N years" asks. `--cv` defaults to `.local/cv.json`. Then **read the top ~7 by fit in full** — the counts are literal-word matches and miss phrasing ("shipped to real customers", "permission boundary").
 - The CV: if `cvRefreshCommand` is set in `.local/config.json`, run it; then read `.local/cv.json`. If it's missing or still the fictional sample from `.local.example/` ("Ada Example"), stop and tell the user to supply their own (symlink or copy, JSON Resume shape).
@@ -23,31 +23,40 @@ Goal: specific changes that make the candidate's CV and profile match the target
 ## Output
 Write `.local/refine/<YYYY-MM-DD>.md`:
 - **Summary**: the 3 changes most likely to help.
-- **CV proposals**: "change X → Y, because Z (seen in N of M target postings)". Never invent experience; only reword, reorder, surface or cut what's true. Flag anything that needs the user's input.
+- **CV proposals**: "change X → Y, because Z (seen in N of M target postings; cv-eval: ACCEPT, Sonnet +0.xx)". Never invent experience; only reword, reorder, surface or cut what's true. Flag anything that needs the user's input.
 - **Profile proposals**: same format, for `.local/profile.md`. Report-only: never edit the profile.
 - **Search proposals**: changes to targets/queries for the `search` skill (you may apply these directly: generic ones to `search/SKILL.md`, candidate-specific ones to `.local/learned/search.md` / `.local/targets.txt`).
 - **What changed since last report.**
 
-## Making the CV proposals
-Edits are proposals: the user reviews them before anything ships.
-1. Resolve the CV: `realpath .local/cv.json` (follows the symlink). Find where it comes from:
-   - **Generated** — `cvRefreshCommand` is set, or the target's repo (README, package scripts, a generator) shows the file is built from sources: find the real source files in that repo and edit those, never the generated file. Record the source layout in `.local/learned/refine.md` so the next run doesn't rediscover it.
-   - **Plain hand-edited JSON** — edit the file directly.
-2. Before editing, if the file or sources are in a git repo, `git -C <repo> status --short` must not show changes to the files you're about to edit; if it does, stop and report (never stash, reset or overwrite the user's work). If they are not in a git repo, write `<file>.bak` next to each file first.
-3. Make the edits. Then run `cvRefreshCommand` (if set) and the repo's own checks (tests, lint, type-check, as its README/scripts define them) and confirm they still pass and `.local/cv.json` reflects the change.
-4. **Never commit, push, publish or deploy** in the CV's repo (e.g. skip any script that renders or uploads the CV). Leave the edits uncommitted and tell the user to review them with `git -C <repo> diff` (or against the `.bak`).
+## Making and measuring CV changes: `pnpm cv-eval`
+Prospector only works on `.local/cv.json`; it never edits the CV's real source (AGENTS.md, Principle 3). Every CV change is tested before it's proposed: LLM screeners (the `claude` CLI; Haiku screens, Sonnet decides) compare CV versions head to head on the candidate's own ledger postings. `pnpm cv-eval help` lists the commands; the work dir is `.local/refine/cv-eval/`.
 
-## Measuring CV changes (optional, costs model calls)
-`scripts/cv-eval/` screens CV variants against ledger postings with LLM screeners via `claude -p`. Work dir `.local/refine/cv-eval/` (variants, jobs, cached results); usage at the top of `ev.py`.
-1. Baseline text: render the CV to PDF and extract its text (what a screener sees), e.g. with `pypdf`. Write `variants/base.txt`. Jobs: `jobs/<k>.txt` (company, title, location, posting text) + `jobs/manifest.json`; include ~10 top fits, a few weak fits, 2–3 clearly off-target roles (validity check) and some held-out roles not used for tuning.
-2. One change per variant (`mk.py`). Screen with Haiku pairwise (`ev.py pairs base v1 v2 ... --model haiku --jobs eval`, ~28 calls each), confirm winners with Sonnet pairwise (`--jobs top`). Keep PAR <= ~24: hundreds of parallel CLI calls time out.
-3. Controls every time the baseline changes: an identical copy (expect all ties), a generic filler bullet (the "more content" floor), a repeated keyword (repetition shouldn't win). A change counts only if it clears the filler floor; a cut counts as free if it stays within noise.
-4. Outcome check before stopping: Sonnet absolute `score` of old vs new on all jobs, 2 repeats. If absolute scores and advances stay flat while pairwise keeps finding wins, stop: you're tuning the judge, not the outcome.
-Learned (2026-12): Haiku agrees with Sonnet on pairwise winners (~26/28) but not on effect sizes, so use Haiku only to screen. Sonnet absolute scores repeat within ~2 points. Pairwise rewards new relevant information, not repetition or generic filler (much). Cuts of relevant content lose pairwise even when they'd help a human skim; nothing here measures a human skim. A right-to-work line can dominate everything else: test it separately (with and without a "employer holds a sponsor licence" note in the prompt) and treat it as the user's decision.
+Goals: (1) the CV does best with the screeners that read it first (ATS/LLM), (2) every element earns its place: removing it loses and every change clearly beats what it replaces, (3) real effects are separated from the method's own biases (controls, held-out jobs), (4) only facts the user has confirmed, (5) cheap and fast, (6) stop when nothing sensible still wins.
+
+The loop:
+1. `pnpm cv-eval init`, `pnpm cv-eval jobs`, `pnpm cv-eval controls` (again whenever the base changes). Read any controls warning before going on.
+2. `pnpm cv-eval ablate` — what earns its place. Removal "no clear effect" = a cut candidate (or a rewrite candidate).
+3. Propose changes from the analysis above and what the user has told you. One change per variant: `pnpm cv-eval new base <name>`, edit one thing in `.local/refine/cv-eval/variants/<name>.json`, then `pnpm cv-eval compare base <name...>`. Only `ACCEPT` counts.
+4. Truth gate: a change that adds a claim needs the user's confirmation (ask; record answers in `.local/learned/refine.md`). A screener rewarding a claim never makes it true.
+5. Before each new round, get a fresh-context advisor (a subagent with only the CV, the accepted changes and their numbers, not your reasoning) to check for overclaims and untested assumptions.
+6. Combine the accepted changes into a new variant, confirm it beats the old base (`compare`), and make it the new base.
+7. Stop when a round accepts nothing and the advisor finds nothing sensible left untested. Outcome check: `pnpm cv-eval score original <final> --rep 2`. Absolute scores move little even when head-to-head wins are clear; report both, decide only on head-to-head.
+8. `pnpm cv-eval apply <final>`. If it wrote `cv.proposed.json`, tell the user to carry the diff to their CV's source. Page limits are the user's: report the word-count change.
+
+Report the loop's results in the refine report: accepted and rejected changes with their numbers, what was cut, confidence, and what wasn't tested (the human skim, always).
+
+Learned (2026-12):
+- Head-to-head comparisons reward new relevant, specific information. They don't reward repetition (the repeated-keyword control earns 0), and they only slightly reward generic filler (Sonnet +0.10, Haiku +0.25: the bars).
+- Cuts of relevant content lose even when they might help a human skim. Nothing here measures the human skim: say so.
+- Haiku agrees with Sonnet on winners (~26/28), not on effect sizes, so it only screens.
+- Sonnet absolute scores repeat within ~2 points.
+- A right-to-work or location line can outweigh every content change. Test it only when the user asks, as a separate question, and leave the decision to the user.
+- Screeners can't use links: a links line always reads "no effect"; keep it for humans.
+- For a location question, copy a few jobs into `jobs/` with the location edited (e.g. London to another city or "UK remote") and give them their own group in `jobs/manifest.json`, then `pnpm cv-eval score <variants> --jobs <group>`. That isolates the effect. Hand-made groups survive `jobs` re-runs.
 
 ## Get better every run
 - Generic method (keyword blind spots, fetch quirks, steps that work): update this file and the scripts; commit with the reason. Tune `KEYWORDS` in `scripts/postings.ts` when a count is misleading.
-- About this candidate (what the user accepted vs rejected and why, open gaps, CV source layout): `.local/learned/refine.md`, never committed.
+- About this candidate (what the user accepted vs rejected and why, open gaps, confirmed facts): `.local/learned/refine.md`, never committed.
 
 ## Learned
 Generic only; candidate-specific notes are in `.local/learned/refine.md`.

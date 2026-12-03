@@ -21,12 +21,12 @@ JOB POSTING:
 {{JOB}}
 </job>
 
-CV A (plain text extracted from PDF; layout may be imperfect):
+CV A (markdown):
 <cv_a>
 {{CV_A}}
 </cv_a>
 
-CV B (plain text extracted from PDF; layout may be imperfect):
+CV B (markdown):
 <cv_b>
 {{CV_B}}
 </cv_b>
