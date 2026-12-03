@@ -34,7 +34,7 @@ Prospector only works on `.local/cv.json`; it never edits the CV's real source (
 Goals: (1) the CV does best with the screeners that read it first (ATS/LLM), (2) every element earns its place: removing it loses and every change clearly beats what it replaces, (3) real effects are separated from the method's own biases (controls, held-out jobs), (4) only facts the user has confirmed, (5) cheap and fast, (6) stop when nothing sensible still wins.
 
 The loop:
-1. `pnpm cv-eval init`, `pnpm cv-eval jobs`, `pnpm cv-eval controls` (again whenever the base changes). Read any controls warning before going on.
+1. `pnpm cv-eval init`, `pnpm cv-eval jobs`, `pnpm cv-eval controls` (again whenever the base changes). Read any controls warning before going on. Prefer recent postings: `jobs --since <date>` drops older ones, which describe a market that has moved on.
 2. `pnpm cv-eval ablate` — what earns its place. Removal "no clear effect" = a cut candidate (or a rewrite candidate).
 3. Propose changes from the analysis above and what the user has told you. One change per variant: `pnpm cv-eval new base <name>`, edit one thing in `.local/refine/cv-eval/variants/<name>.json`, then `pnpm cv-eval compare base <name...>`. Only `ACCEPT` counts.
 4. Truth gate: a change that adds a claim needs the user's confirmation (ask; record answers in `.local/learned/refine.md`). A screener rewarding a claim never makes it true.

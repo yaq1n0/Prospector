@@ -31,7 +31,9 @@ Measures CV changes with LLM screeners (claude CLI) against your own ledger post
 JSON Resume files in variants/<name>.json; screeners see them rendered as markdown (variants/<name>.md).
 
   init [--force]                 copy .local/cv.json (after cvRefreshCommand) to variants/base.json and original.json
-  jobs [--eval 14] [--holdout 8] job set from the ledger, best fit first: eval jobs tune, held-out jobs confirm.
+  jobs [--eval 14] [--holdout 8] [--since YYYY-MM-DD]
+                                 job set from the ledger, best fit first: eval jobs tune, held-out jobs confirm.
+                                 --since keeps only postings published on or after that date (posted_at)
                                  Hand-made jobs (jobs/<k>.md + a manifest entry with any other group, e.g. "off"
                                  for off-target roles) are kept across runs and used only by score --jobs <group>
   new <from> <name>              copy a variant to edit (variants/<name>.json in the work dir)
@@ -82,8 +84,11 @@ async function main() {
     }
     case "jobs": {
       const [nEval, nHold] = [num("eval", 14), num("holdout", 8)];
+      const since = typeof opts.since === "string" ? opts.since : undefined;
+      if (since !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(since)) die("--since must be YYYY-MM-DD");
       const ranked = readAll()
         .filter((j) => ["applied", "interviewing", "offer", "suggested", "rejected", "ghosted"].includes(j.status))
+        .filter((j) => since === undefined || (j.posted_at ?? "") >= since)
         .sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0))
         .slice(0, Math.ceil((nEval + nHold) * 1.5));
       const { fetched, gone } = await fetchPostings(ranked);
@@ -91,8 +96,12 @@ async function main() {
       const picked = fetched.slice(0, nEval + nHold);
       if (picked.length < nEval + 2) die(`only ${picked.length} postings fetched; need at least ${nEval + 2} (lower --eval or add roles to the ledger)`);
       const manual = existsSync(resolve(workDir(), "jobs/manifest.json")) ? loadJobs().filter((j) => j.group !== "eval" && j.group !== "holdout") : [];
+      // Ledger jobs get the first free j<NN> keys, so hand-made jobs' files are never overwritten.
+      const taken = new Set(manual.map((j) => j.k));
+      const keys: string[] = [];
+      for (let n = 1; keys.length < picked.length; n++) if (!taken.has(`j${String(n).padStart(2, "0")}`)) keys.push(`j${String(n).padStart(2, "0")}`);
       const jobs = picked.map((f, i) => ({
-        k: `j${String(i + 1).padStart(2, "0")}`,
+        k: keys[i],
         id: f.id,
         company: f.company,
         role: f.role,

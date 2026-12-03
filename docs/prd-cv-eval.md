@@ -41,7 +41,7 @@ Prospector is generic: anyone can clone it, supply `.local/cv.json` (JSON Resume
 |---|---|
 | `new <from> <name>` | Copies a variant for the agent to edit (one change per variant). |
 | `init` | Copies `.local/cv.json` to `variants/base.json` and `variants/original.json`. |
-| `jobs` | Builds the job set from the ledger, best fit first: 14 eval jobs (used for tuning) and 8 held-out jobs (used only to confirm). |
+| `jobs` | Builds the job set from the ledger, best fit first: 14 eval jobs (used for tuning) and 8 held-out jobs (used only to confirm). `--since <date>` keeps only recent postings. |
 | `controls` | Runs three controls with both models: an identical copy, which must tie; a generic filler line, whose net becomes each model's bar; and a repeated keyword, which must earn nothing. It warns if the judges misbehave. |
 | `compare <base> <variant...>` | Haiku on the eval jobs; a clear Haiku loss (≤ −0.5) stops there. Otherwise Sonnet decides: **accept** if it beats the bar by 0.15 on eval and isn't worse on held-out jobs, **reject** if it loses by as much, otherwise **noise**. |
 | `ablate` | Removes each bullet, project, course list, skills row and section (except experience entries) in turn. Removal **reject** means the element earns its place; **noise** marks a cut candidate. |

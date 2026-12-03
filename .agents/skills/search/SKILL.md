@@ -60,3 +60,6 @@ Generic source knowledge only; candidate-specific notes are in `.local/learned/s
 - **Web search**: mostly agency/aggregator listings with no named client — useful only to discover company names, then go to their ATS.
 - **Posting dates** (verified against live APIs): Greenhouse `first_published` (`updated_at` moves on edits, so a year-old posting can look fresh). Ashby `publishedAt`. Lever `createdAt` (ms epoch). Workable v3 `published`.
 - **Ashby `isRemote`** is true on many Hybrid postings — trust `workplaceType`.
+- **Probe false hits**: in probe mode (`Company|slug`), Workable's v3 API answers `results: []` for accounts that don't exist, so an unknown slug shows as `HIT ... workable:<slug> total=0`. Treat `total=0` Workable hits as misses.
+- **Re-fetchable URLs**: `pnpm cv-eval` re-reads postings via `refine/scripts/postings.ts`, which supports only Greenhouse, Ashby, Lever (incl. EU) and Workable URLs. HN comments and company career pages can't be re-fetched: use them to discover companies, then add the ATS posting URL.
+- **Sponsor-focused aggregators** (job sites keyed to the register) are dominated by NHS, consultancies and banks on unsupported ATSs; low yield for product-company roles.
