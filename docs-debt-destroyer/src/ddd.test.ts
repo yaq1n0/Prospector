@@ -152,8 +152,8 @@ describe("eval", () => {
     { file: "f", line: 2, label: "keep" as const },
   ];
 
-  it("weighs a wrong delete above a missed one; summarize counts as keep", () => {
-    expect(score(gold, js(["delete", "keep", "summarize"]))).toMatchObject({ agree: 1, wrongDelete: 1, missedDelete: 1, loss: 4 });
+  it("counts wrong and missed deletes; summarize counts as keep", () => {
+    expect(score(gold, js(["delete", "keep", "summarize"]))).toMatchObject({ agree: 1, wrongDelete: 1, missedDelete: 1, loss: 2 });
   });
 
   it("flip rate is the share of items whose keep/delete outcome differs between reps", () => {

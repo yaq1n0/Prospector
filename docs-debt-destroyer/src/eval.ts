@@ -12,8 +12,8 @@ export interface Gold {
   items: { file: string; line: number; label: "keep" | "delete"; note?: string }[];
 }
 
-/** A wrong delete costs this many missed deletes: losing a durable fact is worse than keeping noise. */
-export const WRONG_DELETE_WEIGHT = 3;
+/** Over-delete by design: a wrong delete is cheap (the code is the source of truth), so it costs no more than a missed one. */
+export const WRONG_DELETE_WEIGHT = 1;
 
 export interface Score {
   n: number;
