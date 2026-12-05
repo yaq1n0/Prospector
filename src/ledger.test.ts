@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { beforeEach, describe, expect, it } from "vitest";
-import { configPath, DEFAULTS, loadConfig } from "./config";
-import { add, DuplicateError, get, normaliseUrl, readAll, REPO_ROOT, update } from "./ledger";
+import { configPath, DEFAULTS, loadConfig, REPO_ROOT } from "./config";
+import { add, DuplicateError, get, normaliseUrl, readAll, update } from "./ledger";
 
 const job = (over: Record<string, unknown> = {}) => ({
   id: "greenhouse:acme:1",

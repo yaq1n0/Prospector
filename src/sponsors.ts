@@ -3,7 +3,7 @@
 // Route values include "Skilled Worker" (the one we care about), "Global Business Mobility: ...", "Creative Worker", ...
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { REPO_ROOT } from "./ledger";
+import { REPO_ROOT } from "./config";
 import type { SponsorStatus } from "./types";
 
 export const PAGE_URL = "https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers";

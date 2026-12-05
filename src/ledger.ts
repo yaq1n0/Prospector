@@ -2,11 +2,8 @@
 // Used by src/ledger-cli.ts and by the UI's dev-server middleware.
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { loadConfig } from "./config";
+import { loadConfig, REPO_ROOT } from "./config";
 import { STATUSES, type Job, type Status } from "./types";
-
-export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Read per call so tests (and callers) can point LEDGER_PATH at a temp file. */
 export function ledgerPath(): string {

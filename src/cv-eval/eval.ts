@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFi
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { REPO_ROOT } from "../ledger";
+import { REPO_ROOT } from "../config";
 import { cvToMarkdown, elements, removeAt, type Resume } from "./text";
 
 export const MODELS = { screen: "haiku", decide: "sonnet" } as const;

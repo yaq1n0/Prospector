@@ -12,7 +12,8 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { board, type Posting } from "../../search/scripts/ats-scan";
-import { readAll, REPO_ROOT } from "../../../../src/ledger";
+import { REPO_ROOT } from "../../../../src/config";
+import { readAll } from "../../../../src/ledger";
 import type { Job } from "../../../../src/types";
 
 type Ats = "greenhouse" | "ashby" | "lever" | "lever-eu" | "workable";
