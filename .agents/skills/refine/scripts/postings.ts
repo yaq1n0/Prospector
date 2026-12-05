@@ -11,7 +11,7 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { board, type Posting } from "../../search/scripts/ats-scan";
+import { board, BoardUnavailable, type Posting } from "../../search/scripts/ats-scan";
 import { REPO_ROOT } from "../../../../src/config";
 import { readAll } from "../../../../src/ledger";
 import type { Job } from "../../../../src/types";
@@ -98,7 +98,7 @@ export interface FetchedPosting {
 
 /** Current posting text for each ledger job (gone/unsupported ones listed in `gone`). Also used by `pnpm cv-eval jobs`. */
 export async function fetchPostings(jobs: Job[]): Promise<{ fetched: FetchedPosting[]; gone: string[] }> {
-  const boards = new Map<string, Posting[] | null>();
+  const boards = new Map<string, Posting[] | null | "unavailable">();
   const fetched: FetchedPosting[] = [];
   const gone: string[] = [];
   for (const j of jobs) {
@@ -124,8 +124,20 @@ export async function fetchPostings(jobs: Job[]): Promise<{ fetched: FetchedPost
           .replace(/\s+/g, " ");
     } else {
       const key = `${loc.ats}:${loc.slug}`;
-      if (!boards.has(key)) boards.set(key, await board(loc.ats, loc.slug, j.company));
-      text = boards.get(key)?.find((p) => p.id === loc.pid)?.text;
+      if (!boards.has(key)) {
+        try {
+          boards.set(key, await board(loc.ats, loc.slug, j.company));
+        } catch (e) {
+          if (!(e instanceof BoardUnavailable)) throw e;
+          boards.set(key, "unavailable");
+        }
+      }
+      const b = boards.get(key);
+      if (b === "unavailable") {
+        gone.push(`${j.id} (board unavailable: rate-limited or down, retry later)`);
+        continue;
+      }
+      text = b?.find((p) => p.id === loc.pid)?.text;
     }
     if (!text) {
       gone.push(j.id);

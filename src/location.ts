@@ -1,6 +1,7 @@
 // Reduce an ATS location list to the UK-relevant parts (UK cities / UK remote,
 // plus hybrid or on-site), e.g. "UK; Portugal; Ireland; Remote" -> "UK remote",
-// "In-Office; London, United Kingdom" -> "London (on-site)". Returns "" when nothing is UK-relevant.
+// "In-Office; London, United Kingdom" -> "London (on-site)". Returns "" when nothing is UK-relevant;
+// a bare "Remote" with no country at all gives "Remote (location unstated)", since it may include the UK.
 
 const UK_CITIES = [
   "London",
@@ -113,7 +114,8 @@ export function relevantLocation(parts: (string | null | undefined)[], workplace
   let ukCountry = false,
     ukRemote = false,
     bareRemote = false,
-    euroRemote = false;
+    euroRemote = false,
+    elsewhere = false; // a location that isn't a UK place, a work mode or a bare remote
 
   for (const part of parts.flatMap((p) => (p ?? "").split(";"))) {
     // "UK / US remote", "Remote - US/UK": remote and the UK in one location string means UK remote.
@@ -133,11 +135,15 @@ export function relevantLocation(parts: (string | null | undefined)[], workplace
       }
       const uk = UK_COUNTRY.test(token);
       if (uk && !found.length) ukCountry = true;
-      const mode = modeOf(token);
+      const anywhere = /^(anywhere|worldwide|global(ly)?)$/i.test(token);
+      const mode = anywhere ? "remote" : modeOf(token);
+      if (!found.length && !uk && !mode) elsewhere = true;
       if (mode === "remote") {
         if (uk || found.length) ukRemote = true;
         else if (EUROPE.test(token)) euroRemote = true;
-        else if (!token.replace(/remote|[\s\-–()|:]/gi, "")) bareRemote = true; // "Remote", not "Remote - US"
+        else if (anywhere || !token.replace(/remote|[\s\-–()|:]/gi, ""))
+          bareRemote = true; // "Remote", not "Remote - US"
+        else elsewhere = true;
       } else if (mode) modes.add(mode);
     }
   }
@@ -157,5 +163,7 @@ export function relevantLocation(parts: (string | null | undefined)[], workplace
   if (place && !(wp === "remote" && remote)) out.push(mode ? `${place} (${mode})` : place);
   if (remote) out.push("UK remote");
   if (!hasUk && euroRemote) out.push(/emea/i.test(parts.join(" ")) ? "EMEA remote" : "Europe remote");
+  // Only "Remote" (or "Anywhere") and no country at all: it may include the UK, so keep it for a human to read.
+  else if (!hasUk && bareRemote && !elsewhere) out.push("Remote (location unstated)");
   return out.join("; ");
 }

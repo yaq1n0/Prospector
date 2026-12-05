@@ -1,0 +1,82 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { board, BoardUnavailable, DEFAULT_EXCLUDE, dedupe, ENG, type Posting } from "./ats-scan";
+
+describe("title filters", () => {
+  it.each([
+    "Member of Technical Staff",
+    "MTS, Applied AI",
+    "Software Craftsperson",
+    "Full-Stack (TypeScript)",
+    "SRE",
+    "Penetration Tester",
+    "Backend Developer",
+  ])("keeps %s", (t) => expect(ENG.test(t) && !DEFAULT_EXCLUDE.test(t)).toBe(true));
+  it.each(["Network Security Engineer"])("spares %s", (t) => expect(DEFAULT_EXCLUDE.test(t)).toBe(false));
+  it.each(["Sales Engineer", "Solutions Engineer", "IT Support Engineer", "Network Engineer"])("drops %s", (t) => expect(DEFAULT_EXCLUDE.test(t)).toBe(true));
+});
+
+const p = (id: string, title: string, location: string, text = "same body", posted_at?: string): Posting => ({
+  company: "Acme",
+  ats: "greenhouse",
+  slug: "acme",
+  id,
+  title,
+  url: `https://x/${id}`,
+  location,
+  rawLocation: location,
+  posted_at,
+  text,
+  flags: [],
+});
+
+describe("dedupe", () => {
+  it("merges one role listed per country, keeping the earliest date", () => {
+    const out = dedupe([
+      p("1", "SWE", "London", "same body", "2026-11-02"),
+      p("2", "SWE", "", "same body", "2026-11-01"),
+      p("3", "SWE", "UK remote", "other body"),
+    ]);
+    expect(out.map((x) => [x.id, x.location, x.posted_at])).toEqual([
+      ["1", "London", "2026-11-01"],
+      ["3", "UK remote", undefined],
+    ]);
+  });
+  it("keeps postings without text (they can't be compared)", () => {
+    expect(dedupe([p("1", "SWE", "London", ""), p("2", "SWE", "London", "")])).toHaveLength(2);
+  });
+});
+
+describe("rate limits", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  it("retries a 429 and succeeds", async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("", { status: 429, headers: { "retry-after": "1" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ jobs: [] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = board("greenhouse", "retry-ok", "Acme");
+    await vi.runAllTimersAsync();
+    expect(await res).toEqual([]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it("throws BoardUnavailable (not a miss) when the host keeps refusing", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => new Response("", { status: 429 })),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = board("ashby", "always-429", "Acme").catch((e) => e);
+    await vi.runAllTimersAsync();
+    expect(await res).toBeInstanceOf(BoardUnavailable);
+  });
+  it("reads a 404 as no board", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 404 })));
+    expect(await board("lever", "nope", "Acme")).toBeNull();
+  });
+});
