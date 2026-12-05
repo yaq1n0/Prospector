@@ -109,6 +109,19 @@ describe("rate limits", () => {
     await vi.runAllTimersAsync();
     expect(await res).toBeInstanceOf(BoardUnavailable);
   });
+  it("follows Workable's nextPage token past the first 10 results", async () => {
+    vi.useFakeTimers();
+    const job = (c: string) => ({ shortcode: c, title: "SWE", locations: [{ city: "London", country: "United Kingdom" }] });
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ total: 2, results: [job("A")], nextPage: "t1" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ total: 2, results: [job("B")] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    const res = board("workable", "paged", "Acme");
+    await vi.runAllTimersAsync();
+    expect((await res)?.map((p) => p.id)).toEqual(["A", "B"]);
+    expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ token: "t1" });
+  });
   it("reads a 404 as no board", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 404 })));
     expect(await board("lever", "nope", "Acme")).toBeNull();
