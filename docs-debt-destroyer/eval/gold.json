@@ -1,0 +1,149 @@
+{
+  "ref": "2850f51",
+  "source": "eval/taste.md (blank answers = accepted suggestion)",
+  "items": [
+    {
+      "file": "src/cli-util.ts",
+      "line": 27,
+      "label": "keep",
+      "note": "user: keep; non-standard exit-code convention is expensive to rediscover"
+    },
+    {
+      "file": "src/cv-eval/eval.ts",
+      "line": 1,
+      "label": "keep"
+    },
+    {
+      "file": "src/cv-eval/eval.ts",
+      "line": 127,
+      "label": "keep"
+    },
+    {
+      "file": "src/cv-eval/eval.ts",
+      "line": 172,
+      "label": "delete"
+    },
+    {
+      "file": "src/cv-eval/eval.ts",
+      "line": 229,
+      "label": "delete"
+    },
+    {
+      "file": "src/cv-eval/eval.ts",
+      "line": 290,
+      "label": "keep"
+    },
+    {
+      "file": "src/cv-eval/eval.ts",
+      "line": 335,
+      "label": "keep"
+    },
+    {
+      "file": "src/ledger.test.ts",
+      "line": 137,
+      "label": "keep"
+    },
+    {
+      "file": "src/ledger.ts",
+      "line": 1,
+      "label": "keep"
+    },
+    {
+      "file": "src/ledger.ts",
+      "line": 46,
+      "label": "delete"
+    },
+    {
+      "file": "src/ledger.ts",
+      "line": 168,
+      "label": "keep"
+    },
+    {
+      "file": "src/location.ts",
+      "line": 127,
+      "label": "delete"
+    },
+    {
+      "file": "src/sponsors.ts",
+      "line": 145,
+      "label": "delete"
+    },
+    {
+      "file": "src/sponsors.ts",
+      "line": 172,
+      "label": "delete"
+    },
+    {
+      "file": "src/sponsors.ts",
+      "line": 180,
+      "label": "keep"
+    },
+    {
+      "file": "src/sponsors.ts",
+      "line": 209,
+      "label": "keep"
+    },
+    {
+      "file": "src/types.ts",
+      "line": 8,
+      "label": "keep"
+    },
+    {
+      "file": "src/types.ts",
+      "line": 21,
+      "label": "keep"
+    },
+    {
+      "file": "src/types.ts",
+      "line": 36,
+      "label": "keep"
+    },
+    {
+      "file": "ui/api.ts",
+      "line": 33,
+      "label": "keep"
+    },
+    {
+      "file": "ui/src/App.tsx",
+      "line": 15,
+      "label": "delete"
+    },
+    {
+      "file": "ui/src/App.tsx",
+      "line": 39,
+      "label": "keep"
+    },
+    {
+      "file": "ui/src/App.tsx",
+      "line": 89,
+      "label": "keep"
+    },
+    {
+      "file": "ui/src/App.tsx",
+      "line": 137,
+      "label": "keep"
+    },
+    {
+      "file": "ui/src/App.tsx",
+      "line": 229,
+      "label": "keep"
+    },
+    {
+      "file": "ui/src/markdown.ts",
+      "line": 16,
+      "label": "keep"
+    }
+  ],
+  "excluded": [
+    {
+      "file": "docs/prd-cv-eval.md",
+      "line": 55,
+      "reason": "user labelled delete because a PRD is not meant to persist: a document-type decision, made by hand, not by the judge"
+    },
+    {
+      "file": "ui/DESIGN.md",
+      "line": 7,
+      "reason": "user: design doc, belongs in .dddignore"
+    }
+  ]
+}

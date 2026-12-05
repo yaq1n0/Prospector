@@ -1,0 +1,18 @@
+# Out of scope for docs-debt-destroyer (gitignore syntax).
+# Human-facing docs
+README.md
+# Agent instructions: refined by the skills' own loops
+*.a.md
+AGENTS.md
+CLAUDE.md
+/.agents/skills/*
+/.claude/skills/*
+# Model input and sample data, not docs
+/src/cv-eval/prompts/
+/.local.example/
+# Design docs, maintained by hand
+/ui/DESIGN.md
+/docs-debt-destroyer/*.md
+# docs-debt-destroyer's own labels and prompt
+/docs-debt-destroyer/eval/
+/docs-debt-destroyer/prompts/
