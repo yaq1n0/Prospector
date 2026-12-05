@@ -10,16 +10,18 @@ It's built for UK software job seekers who are comfortable in a terminal. Search
 
 ## Setup
 
-You need Claude Code, Node and pnpm.
+You need Claude Code, Node and pnpm. Refine also calls the `claude` CLI.
 
 ```bash
 pnpm install
-cp -R .local.example .local
+mkdir -p .local && cp -Rn .local.example/. .local/   # fills in missing files, never overwrites yours
 ```
 
+`pnpm install` may warn about ignored build scripts (esbuild). That's safe to ignore: you don't need `pnpm approve-builds`.
+
 1. **`.local/profile.md`**: what your CV doesn't say, such as right to work, target roles and level, domains, location and deal-breakers. This file has the most effect on the results: every role is judged against it. The skills read it but never change it.
-2. **`.local/cv.json`**: your CV in [JSON Resume](https://jsonresume.org/schema) format. If you have a PDF or Word CV, ask your agent to convert it, then check the result. If your CV already lives somewhere else, symlink it here. Prospector never writes outside this repo, so CV changes for a symlinked CV go to `.agents/skills/refine/.local/cv.proposed.json` for you to copy across.
-3. **`.local/config.json`**: set `requireSponsorMatch` to `false` if you don't need sponsorship. Otherwise run `pnpm sponsors pull`.
+2. **`.local/cv.json`**: your CV in [JSON Resume](https://jsonresume.org/schema) format. If you have a PDF or Word CV, ask your agent to convert it, then check the result. If your CV already lives somewhere else, symlink it here. If it's generated from another source (a site, a template), also set `cvRefreshCommand` in `.local/config.json` to the command that regenerates it: the skills run it before every read. Prospector itself never edits files outside this repo, so CV changes for a symlinked or generated CV go to `.agents/skills/refine/.local/cv.proposed.json` for you to carry across. Your `cvRefreshCommand` is the one exception: it runs wherever you point it.
+3. **`.local/config.json`**: set `requireSponsorMatch` to `false` if you don't need sponsorship. Otherwise run `pnpm sponsors pull` now (until you do, `pnpm sponsors status` exits with an error saying no register is downloaded; `/search` pulls it for you if it's missing).
 
 ## Use
 
