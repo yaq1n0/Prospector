@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFi
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { REPO_ROOT } from "../config";
+import { skillData } from "../config";
 import { cvToMarkdown, elements, removeAt, type Resume } from "./text";
 
 export const MODELS = { screen: "haiku", decide: "sonnet" } as const;
@@ -23,7 +23,7 @@ export const HAIKU_CLEAR_LOSS = -0.5;
 const PROMPTS = join(dirname(fileURLToPath(import.meta.url)), "prompts");
 
 export function workDir(): string {
-  return process.env.CV_EVAL_DIR ? resolve(process.env.CV_EVAL_DIR) : resolve(REPO_ROOT, ".local/refine/cv-eval");
+  return process.env.CV_EVAL_DIR ? resolve(process.env.CV_EVAL_DIR) : skillData("refine", "cv-eval");
 }
 const p = (...parts: string[]) => join(workDir(), ...parts);
 

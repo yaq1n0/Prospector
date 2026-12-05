@@ -1,9 +1,9 @@
-// UK Home Office "Register of licensed sponsors: workers", cached as timestamped CSVs in .local/sponsors/.
+// UK Home Office "Register of licensed sponsors: workers", cached as timestamped CSVs in .agents/.local/sponsors/.
 // CSV columns (checked 2026-12-02): Organisation Name, Town/City, County, Type & Rating, Route.
 // Route values include "Skilled Worker" (the one we care about), "Global Business Mobility: ...", "Creative Worker", ...
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { REPO_ROOT } from "./config";
+import { AGENT_DATA } from "./config";
 import type { SponsorStatus } from "./types";
 
 export const PAGE_URL = "https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers";
@@ -13,7 +13,7 @@ export const STALE_DAYS = 7;
 const ROUTE = "Skilled Worker";
 
 export function sponsorsDir(): string {
-  return process.env.SPONSORS_DIR ? resolve(process.env.SPONSORS_DIR) : resolve(REPO_ROOT, ".local/sponsors");
+  return process.env.SPONSORS_DIR ? resolve(process.env.SPONSORS_DIR) : resolve(AGENT_DATA, "sponsors");
 }
 
 // ---------- files ----------

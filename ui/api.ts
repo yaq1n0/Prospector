@@ -10,7 +10,7 @@ import { STATUSES, type Status } from "../src/types";
 import { loadConfig } from "../src/config";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const RESEARCH_DIR = path.join(ROOT, ".local", "research");
+const RESEARCH_DIR = path.join(ROOT, ".agents", "skills", "research", ".local", "briefs");
 
 function send(res: ServerResponse, code: number, body: unknown) {
   res.statusCode = code;
@@ -81,7 +81,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     const job = get(id);
     if (!job?.research) return send(res, 404, { error: "no research" });
     const file = path.resolve(ROOT, job.research);
-    if (!file.startsWith(RESEARCH_DIR + path.sep)) return send(res, 403, { error: "research path outside .local/research" });
+    if (!file.startsWith(RESEARCH_DIR + path.sep)) return send(res, 403, { error: "research path outside .agents/skills/research/.local/briefs" });
     try {
       return send(res, 200, readFileSync(file, "utf8"));
     } catch {

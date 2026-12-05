@@ -2,10 +2,10 @@
 // usage: pnpm tsx .agents/skills/search/scripts/ats-scan.ts <companies.txt> <out.json> [--all] [--exclude <regex>]
 //   companies.txt: one per line `Company Name|slug` (probe greenhouse, ashby, lever, lever-eu, workable in that order)
 //                  or `Company Name|ats:slug` to skip probing (ats = greenhouse|ashby|lever|lever-eu|workable); `#` comments.
-//                  The candidate's list lives in .local/ (e.g. .local/targets.txt), never in this repo.
+//                  The candidate's list is .agents/skills/search/.local/targets.txt (gitignored), never tracked.
 //   --all: keep every posting (skip title/location filters).
 //   --exclude <regex>: case-insensitive title regex to drop (replaces the default, which drops only non-engineering
-//                  functions). Put the candidate's level/specialty filter here (see .local/learned/search.md).
+//                  functions). Put the candidate's level/specialty filter here (see .agents/skills/search/.local/learned.md).
 // Writes full normalised postings (with plain-text description) to out.json; prints a compact table + board hit/miss.
 // `location` is reduced to the profile-relevant parts (src/location.ts; raw ATS text in `rawLocation`);
 // `posted_at` is the ATS publish date as YYYY-MM-DD (per-ATS field noted in board()).

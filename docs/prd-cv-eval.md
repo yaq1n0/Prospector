@@ -21,7 +21,7 @@ Refine proposes CV changes from a keyword gap analysis, but nothing tests whethe
 ## Boundary
 Prospector is generic: anyone can clone it, supply `.local/cv.json` (JSON Resume) and their own ledger, and run this. It reads `.local/cv.json` (after `cvRefreshCommand`), never the CV's real source, and writes only inside the repo:
 - a plain `.local/cv.json` is updated in place (`.bak` kept);
-- a symlinked or generated one is left alone, and the result goes to `.local/refine/cv.proposed.json` for the user to carry to their source.
+- a symlinked or generated one is left alone, and the result goes to `.agents/skills/refine/.local/cv.proposed.json` for the user to carry to their source.
 
 ## User flow
 1. The user runs `/refine`, or asks to optimise the CV.
@@ -49,7 +49,7 @@ Prospector is generic: anyone can clone it, supply `.local/cv.json` (JSON Resume
 | `apply <variant>` | Writes the variant as described under Boundary, and warns if it is over 3% longer than the original. |
 
 **Details:**
-- **Variants:** JSON Resume files in the work dir (`.local/refine/cv-eval/`). Screeners see them rendered as markdown (`src/cv-eval/text.ts`), the closest thing to what an LLM screener receives.
+- **Variants:** JSON Resume files in the work dir (`.agents/skills/refine/.local/cv-eval/`). Screeners see them rendered as markdown (`src/cv-eval/text.ts`), the closest thing to what an LLM screener receives.
 - **Judging:** `claude -p` with tools off and JSON-only replies, at most 24 calls in parallel. Results are cached by content (an edited variant never reuses a stale result) and logged to `results.jsonl`.
 
 ## Success

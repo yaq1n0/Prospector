@@ -1,5 +1,6 @@
 node_modules/
 dist/
+# .local/ anywhere: the user's files at the root, agent-written data under .agents/
 .local/
 .DS_Store
 *.log
