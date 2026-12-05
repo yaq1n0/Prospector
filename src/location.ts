@@ -115,7 +115,8 @@ export function relevantLocation(parts: (string | null | undefined)[], workplace
     ukRemote = false,
     bareRemote = false,
     euroRemote = false,
-    elsewhere = false; // a location that isn't a UK place, a work mode or a bare remote
+    elsewhere = false,
+    anywhere = false; // "Anywhere"/"Worldwide"/"Global": only ever feeds "Remote (location unstated)" // a location that isn't a UK place, a work mode or a bare remote
 
   for (const part of parts.flatMap((p) => (p ?? "").split(";"))) {
     // "UK / US remote", "Remote - US/UK": remote and the UK in one location string means UK remote.
@@ -135,13 +136,16 @@ export function relevantLocation(parts: (string | null | undefined)[], workplace
       }
       const uk = UK_COUNTRY.test(token);
       if (uk && !found.length) ukCountry = true;
-      const anywhere = /^(anywhere|worldwide|global(ly)?)$/i.test(token);
-      const mode = anywhere ? "remote" : modeOf(token);
+      if (/^(anywhere|worldwide|global(ly)?)$/i.test(token)) {
+        anywhere = true;
+        continue;
+      }
+      const mode = modeOf(token);
       if (!found.length && !uk && !mode) elsewhere = true;
       if (mode === "remote") {
         if (uk || found.length) ukRemote = true;
         else if (EUROPE.test(token)) euroRemote = true;
-        else if (anywhere || !token.replace(/remote|[\s\-–()|:]/gi, ""))
+        else if (!token.replace(/remote|[\s\-–()|:]/gi, ""))
           bareRemote = true; // "Remote", not "Remote - US"
         else elsewhere = true;
       } else if (mode) modes.add(mode);
@@ -164,6 +168,6 @@ export function relevantLocation(parts: (string | null | undefined)[], workplace
   if (remote) out.push("UK remote");
   if (!hasUk && euroRemote) out.push(/emea/i.test(parts.join(" ")) ? "EMEA remote" : "Europe remote");
   // Only "Remote" (or "Anywhere") and no country at all: it may include the UK, so keep it for a human to read.
-  else if (!hasUk && bareRemote && !elsewhere) out.push("Remote (location unstated)");
+  else if (!hasUk && (bareRemote || anywhere) && !elsewhere) out.push("Remote (location unstated)");
   return out.join("; ");
 }

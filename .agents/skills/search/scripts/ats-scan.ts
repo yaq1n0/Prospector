@@ -44,17 +44,21 @@ export function toDate(v: unknown): string | undefined {
 export class BoardUnavailable extends Error {}
 
 const last: Record<string, number> = {};
+/** Hosts that refused past the backoff in this process: later calls fail at once rather than waiting again. */
+const down = new Map<string, string>();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** Waits between attempts after a refusal; a longer Retry-After wins (capped at 2 min). */
+/** Waits between attempts after a refusal; a longer Retry-After wins. One over MAX_WAIT_S gives up at once. */
 const BACKOFF_S = [5, 20, 60, 120];
+const MAX_WAIT_S = 120;
 
 /**
  * JSON from a public ATS endpoint. null = the board doesn't exist (404 and other 4xx, or a non-JSON answer).
  * Throws BoardUnavailable when the host is rate-limiting or failing: the caller must not read that as "no board".
  * ~1 req/sec per host in this process. Several scanner processes at once share no limiter: run one at a time.
  */
-async function get(url: string, body?: unknown): Promise<any | null> {
+export async function get(url: string, body?: unknown): Promise<any | null> {
   const host = new URL(url).host;
+  if (down.has(host)) throw new BoardUnavailable(down.get(host));
   let why = "";
   for (let attempt = 0; attempt <= BACKOFF_S.length; attempt++) {
     const wait = (last[host] ?? 0) + 1100 - Date.now();
@@ -80,14 +84,18 @@ async function get(url: string, body?: unknown): Promise<any | null> {
       if (res.status !== 429 && res.status < 500) return null;
       why = `HTTP ${res.status}`;
     }
-    if (attempt === BACKOFF_S.length) break;
     const retryAfter = Number(res?.headers.get("retry-after"));
-    const s = Math.min(Math.max(BACKOFF_S[attempt], Number.isFinite(retryAfter) ? retryAfter : 0), 120);
+    if (attempt === BACKOFF_S.length || retryAfter > MAX_WAIT_S) {
+      if (retryAfter > MAX_WAIT_S) why += ` (Retry-After ${Math.round(retryAfter / 60)} min)`;
+      break;
+    }
+    const s = Math.min(Math.max(BACKOFF_S[attempt], Number.isFinite(retryAfter) ? retryAfter : 0), MAX_WAIT_S);
     console.error(`${host}: ${why}, retrying in ${s}s`);
     await sleep(s * 1000);
     // Back off the whole host, not just this URL.
     last[host] = Date.now();
   }
+  down.set(host, `${host}: ${why}`);
   throw new BoardUnavailable(`${host}: ${why}`);
 }
 
@@ -187,9 +195,9 @@ export async function board(ats: Ats, slug: string, company: string): Promise<Po
 }
 
 /** Engineering titles. Wide on purpose: a title missed here is never seen, while a wrong one is cheap to skip by hand.
- *  AI labs use "Member of Technical Staff"; others use "Software ...", "Full Stack", "SRE", "Hacker". */
+ *  AI labs use "Member of Technical Staff"; others "Full Stack (TypeScript)", "SRE", "Penetration Tester". */
 export const ENG =
-  /engineer|engineering|developer|programmer|\bdev\b|\bsde\b|\bswe\b|technical staff|\bmts\b|software|full[- ]?stack|back[- ]?end|front[- ]?end|devops|devsecops|\bsre\b|site reliability|hacker|technologist|penetration tester|pentester|security researcher/i;
+  /engineer|developer|programmer|\bsde\b|\bswe\b|technical staff|\bmts\b|software (craftsperson|craftsman|builder)|full[- ]?stack (dev|eng|\(|$)|back[- ]?end (dev|eng|\(|$)|front[- ]?end (dev|eng|\(|$)|devops|devsecops|\bsre\b|site reliability|penetration tester|pentester|security researcher/i;
 /** Default title exclude: engineering-sounding titles that aren't software jobs. Level filters are per candidate (--exclude).
  *  "network" spares "Network Security"; keep a candidate's own --exclude just as careful (see SKILL.md). */
 export const DEFAULT_EXCLUDE = /\b(sales|solutions?|support|recruit|data scientist|analyst|hardware|network(?! security)|it\b)/i;
@@ -223,6 +231,8 @@ export function dedupe(ps: Posting[]): Posting[] {
       continue;
     }
     const locs = [seen.location, p.location].flatMap((l) => l.split("; ")).filter(Boolean);
+    // Keep a UK-relevant requisition's id/url (the ledger records it), not a foreign one listed first.
+    if (!seen.location && p.location) Object.assign(seen, { id: p.id, url: p.url, salary: p.salary ?? seen.salary });
     seen.location = [...new Set(locs)].join("; ");
     seen.rawLocation = [seen.rawLocation, p.rawLocation].filter(Boolean).join("; ");
     if (p.posted_at && (!seen.posted_at || p.posted_at < seen.posted_at)) seen.posted_at = p.posted_at;
@@ -260,13 +270,15 @@ async function main() {
     const [a, s] = spec.includes(":") ? spec.split(":") : [undefined, spec];
     let found: Posting[] | null = null,
       used: Ats | undefined,
-      down = "";
+      refused = "";
     for (const ats of a ? [a as Ats] : ORDER) {
       try {
         found = await board(ats, s, name);
       } catch (e) {
         if (!(e instanceof BoardUnavailable)) throw e;
-        down = e.message; // keep probing: another ATS may be the real board
+        // Keep probing: another ATS may be the real board.
+        // Probed and only Workable refused: Workable is the last guess, so report a miss (noting Workable wasn't checked).
+        if (a || ats !== "workable") refused = e.message;
         continue;
       }
       if (found) {
@@ -276,7 +288,8 @@ async function main() {
     }
     if (!found) {
       // UNAVAILABLE is not a miss: the host refused, so the board may exist. Rerun these lines later.
-      report.push(down ? `UNAVAILABLE ${name}|${spec}  (${down})` : `MISS ${name}|${spec}`);
+      const wkDown = !a && down.has("apply.workable.com");
+      report.push(refused ? `UNAVAILABLE ${name}|${spec}  (${refused})` : `MISS ${name}|${spec}${wkDown ? "  (Workable not checked: unavailable)" : ""}`);
       continue;
     }
     found = dedupe(found);

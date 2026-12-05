@@ -11,7 +11,7 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { board, BoardUnavailable, type Posting } from "../../search/scripts/ats-scan";
+import { board, BoardUnavailable, get, type Posting } from "../../search/scripts/ats-scan";
 import { REPO_ROOT } from "../../../../src/config";
 import { readAll } from "../../../../src/ledger";
 import type { Job } from "../../../../src/types";
@@ -110,10 +110,14 @@ export async function fetchPostings(jobs: Job[]): Promise<{ fetched: FetchedPost
     let text: string | undefined;
     if (loc.ats === "workable") {
       // v3 list has no description; the v2 single-job endpoint does.
-      const res = await fetch(`https://apply.workable.com/api/v2/accounts/${loc.slug}/jobs/${loc.pid}`, {
-        headers: { "User-Agent": "job-board-reader/0.1", Accept: "application/json" },
-      }).catch(() => null);
-      const d = res?.ok ? await res.json() : null;
+      let d: any;
+      try {
+        d = await get(`https://apply.workable.com/api/v2/accounts/${loc.slug}/jobs/${loc.pid}`);
+      } catch (e) {
+        if (!(e instanceof BoardUnavailable)) throw e;
+        gone.push(`${j.id} (board unavailable: rate-limited or down, retry later)`);
+        continue;
+      }
       if (d)
         text = [d.description, d.requirements, d.benefits]
           .filter(Boolean)

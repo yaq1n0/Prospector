@@ -35,6 +35,9 @@ describe("relevantLocation", () => {
     [["Remote; Remote"], undefined, "Remote (location unstated)"],
     [["Berlin"], "remote", ""],
     [["Remote", "Paris"], undefined, ""],
+    [["London", "Global"], undefined, "London"],
+    [["London; Worldwide"], undefined, "London"],
+    [["UK", "Anywhere"], undefined, "UK"],
   ] as const)("%j %s -> %s", (parts, wp, want) => {
     expect(r([...parts], wp)).toBe(want);
   });
