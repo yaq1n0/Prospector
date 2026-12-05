@@ -58,7 +58,7 @@ After each run, record what you learned where it belongs:
 
 ## Learned
 Generic source knowledge only; candidate-specific notes are in `.agents/skills/search/.local/learned.md`.
-- **Slug quirks**: a company's board slug or board title can differ from its brand (old names, product names); some boards exist but are empty; a few ATSs return non-JSON. Big employers' boards dominate counts — cap per-company suggestions at ~2.
+- **Slug quirks**: a company's board slug or board title can differ from its brand (old names, product names); some boards exist but are empty; a few ATSs return non-JSON. Big employers' boards dominate counts, but don't cap roles per company: add every role that clears the bar and let the user choose between a company's roles.
 - **Sponsor register gotchas**: registered legal names often differ from brands (holding companies, "UK Ltd" subsidiaries, "t/a" trading names, renamed companies). Prefix matches around 0.85 are usually the same company. Confirm via the legal entity named on the company's terms/privacy page or Companies House; `grep -i '^name' .agents/.local/sponsors/*.csv` is a quick check.
 - **Posting gates**: explicit no-sponsorship and "right to work required" wording is common, especially in HN posts. Some companies' government/defence units require security clearance.
 - **False-positive patterns**: export-licence boilerplate ("without sponsorship for an export license") trips naive regexes (handled in the scanner); some postings carry a shouty "unable to provide visas" clause about other circumstances while the company does sponsor; "long-term working rights" is ambiguous. Always read the sponsorship sentence. Greenhouse location is often just "Hybrid" — real cities are in `offices` (the scanner handles it).
