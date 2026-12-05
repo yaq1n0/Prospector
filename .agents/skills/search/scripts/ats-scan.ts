@@ -179,9 +179,17 @@ export async function board(ats: Ats, slug: string, company: string): Promise<Po
   }
   // Workable: the v1 widget API often returns no `jobs` (or [] while the board has postings); the v3 POST API is reliable.
   // v3 list has no description, so `text` is empty: open the posting to vet it. posted_at: `published`.
+  // v3 pages 10 results at a time: follow `nextPage` (sent back as `token`) until it runs out.
   const d = await get(`https://apply.workable.com/api/v3/accounts/${slug}/jobs`, {});
   if (!d?.results) return null;
-  return d.results.map((j: any) =>
+  const results: any[] = [...d.results];
+  for (let next = d.nextPage, page = 1; next && page < 50; page++) {
+    const more = await get(`https://apply.workable.com/api/v3/accounts/${slug}/jobs`, { token: next });
+    if (!more?.results?.length) break;
+    results.push(...more.results);
+    next = more.nextPage;
+  }
+  return results.map((j: any) =>
     P({
       id: j.shortcode,
       title: j.title,
