@@ -2,7 +2,7 @@
 // usage: pnpm tsx .agents/skills/refine/scripts/postings.ts <out.json> [--status suggested,applied,...] [--min-fit N] [--cv path/to/cv.json]
 //   Defaults: statuses applied,interviewing,offer,rejected,ghosted,suggested; min-fit 0; cv .local/cv.json
 //   (run the config's cvRefreshCommand first if it has one).
-// Writes {fetched:[{id,company,role,fit,posted_at,status,text}], gone:[ids], counts:[...]} to out.json (keep it under .local/:
+// Writes {fetched:[{id,company,role,fit,posted_at,status,text}], gone:[ids], counts:[...]} to out.json (keep it under .agents/skills/refine/.local/:
 // posting text is job data). Prints: gone/unsupported postings, keyword table (postings mentioning / weighted / in CV?),
 // and the "N+ years" asks per posting.
 // Fetching: one board request per company (Ashby has no single-posting API), via search's ats-scan board(); Workable uses the
@@ -12,7 +12,8 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { board, type Posting } from "../../search/scripts/ats-scan";
-import { readAll, REPO_ROOT } from "../../../../src/ledger";
+import { REPO_ROOT } from "../../../../src/config";
+import { readAll } from "../../../../src/ledger";
 import type { Job } from "../../../../src/types";
 
 type Ats = "greenhouse" | "ashby" | "lever" | "lever-eu" | "workable";

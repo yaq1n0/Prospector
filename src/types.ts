@@ -45,7 +45,7 @@ export interface Job {
   sponsor?: Sponsor;
   fit?: Fit;
   salary?: string; // as stated
-  research?: string; // path to .local/research/<id>.md
+  research?: string; // path to .agents/skills/research/.local/briefs/<file>.md
   notes?: string;
   history: HistoryEntry[];
 }

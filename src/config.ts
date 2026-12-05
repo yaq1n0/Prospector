@@ -4,6 +4,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+/** Agent-written data for one skill (gitignored). The repo-root .local/ is the user's; agents write here instead. */
+export const skillData = (skill: string, ...parts: string[]) => resolve(REPO_ROOT, ".agents/skills", skill, ".local", ...parts);
+/** Agent-written data shared across skills (gitignored), such as the sponsor register cache. */
+export const AGENT_DATA = resolve(REPO_ROOT, ".agents/.local");
+
 export interface Config {
   /** add() rejects jobs whose sponsor.status isn't "yes" (unknown/no/missing). */
   requireSponsorMatch: boolean;
@@ -17,7 +24,7 @@ export const DEFAULTS: Config = { requireSponsorMatch: true, freshDays: 14 };
 
 /** Read per call so tests (and callers) can point CONFIG_PATH at a temp file. */
 export function configPath(): string {
-  return process.env.CONFIG_PATH ? resolve(process.env.CONFIG_PATH) : resolve(dirname(fileURLToPath(import.meta.url)), "..", ".local", "config.json");
+  return process.env.CONFIG_PATH ? resolve(process.env.CONFIG_PATH) : resolve(REPO_ROOT, ".local", "config.json");
 }
 
 export function loadConfig(): Config {

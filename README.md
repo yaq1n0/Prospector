@@ -1,10 +1,10 @@
 # Prospector
 
-A job-search copilot that runs in Claude Code. It finds roles that fit you, researches them, and tests your CV against those same postings. You do the applying.
+An agentic job searching all-in-one utility. It finds roles that fit you, researches them, and tests your CV against those same postings. You do the applying.
 
 - **CV changes are measured, not guessed.** Most CV advice is convention, and an AI that rewrites your CV tends to prefer its own version. Prospector puts two versions of your CV in front of LLM screeners, the kind employers now use to filter applicants, against the roles you're actually targeting. Controls set the noise level and held-out jobs confirm each win. A change is kept only if it clearly wins.
-- **Only roles you can take.** If you need a UK Skilled Worker visa, every suggestion is checked against the government sponsor register before you see it.
-- **It never acts for you.** It never applies or messages anyone. Your CV, profile and job data stay in a gitignored `.local/` on your machine.
+- **Only roles you can take.** If you need a UK Skilled Worker visa sponsorship, every suggestion is checked against the government sponsor register before you see it.
+- **It never acts for you.** It never applies or messages anyone. Your CV, profile and job data stay on your machine: your files in a gitignored `.local/`, and what the agents write in gitignored `.local/` folders inside each skill.
 
 It's built for UK software job seekers who are comfortable in a terminal. Search assumes UK sources and locations.
 
@@ -18,7 +18,7 @@ cp -R .local.example .local
 ```
 
 1. **`.local/profile.md`**: what your CV doesn't say, such as right to work, target roles and level, domains, location and deal-breakers. This file has the most effect on the results: every role is judged against it. The skills read it but never change it.
-2. **`.local/cv.json`**: your CV in [JSON Resume](https://jsonresume.org/schema) format. If you have a PDF or Word CV, ask Claude to convert it, then check the result. If your CV already lives somewhere else, symlink it here. Prospector never writes outside this repo, so CV changes for a symlinked CV go to `.local/refine/cv.proposed.json` for you to copy across.
+2. **`.local/cv.json`**: your CV in [JSON Resume](https://jsonresume.org/schema) format. If you have a PDF or Word CV, ask your agent to convert it, then check the result. If your CV already lives somewhere else, symlink it here. Prospector never writes outside this repo, so CV changes for a symlinked CV go to `.agents/skills/refine/.local/cv.proposed.json` for you to copy across.
 3. **`.local/config.json`**: set `requireSponsorMatch` to `false` if you don't need sponsorship. Otherwise run `pnpm sponsors pull`.
 
 ## Use
@@ -35,7 +35,7 @@ pnpm dev             triage them in the web UI (? lists shortcuts)
 - **Refine costs model calls.** Each CV change tested uses about 60 to 70 calls through your `claude` CLI, and a round tests several changes. The cost scales with the number of jobs, so lowering `--eval` and `--holdout` makes it cheaper but noisier.
 - **LinkedIn is manual.** Prospector doesn't scrape it.
 
-The skills update their own instructions as they learn: general fixes go into the tracked `SKILL.md` files, and what they learn about you goes into `.local/learned/`. Expect early runs to be slower and noisier than later ones.
+The skills update their own instructions as they learn: general fixes go into the tracked `SKILL.md` files, and what they learn about you goes into each skill's gitignored `.local/learned.md`. Expect early runs to be slower and noisier than later ones.
 
 ## Development
 

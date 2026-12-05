@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ablate, decide, type Judge, loadVariant, pair, runControls, saveVariant, writeJobs } from "./cv-eval/eval";
 import { cvToMarkdown, elements, removeAt } from "./cv-eval/text";
-import { REPO_ROOT } from "./ledger";
+import { REPO_ROOT } from "./config";
 
 const sample = () => JSON.parse(readFileSync(join(REPO_ROOT, ".local.example/cv.json"), "utf8"));
 

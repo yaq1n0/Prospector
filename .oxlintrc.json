@@ -10,5 +10,5 @@
     "react/immutability": "off",
     "react/set-state-in-effect": "off"
   },
-  "ignorePatterns": [".local/**", ".local.example/**", "node_modules/**", "dist/**"]
+  "ignorePatterns": ["**/.local/**", ".local.example/**", "node_modules/**", "dist/**"]
 }

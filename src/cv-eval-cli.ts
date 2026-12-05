@@ -4,8 +4,8 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFile
 import { resolve } from "node:path";
 import { fetchPostings } from "../.agents/skills/refine/scripts/postings";
 import { die, parseArgs, printJson } from "./cli-util";
-import { loadConfig } from "./config";
-import { readAll, REPO_ROOT } from "./ledger";
+import { loadConfig, REPO_ROOT, skillData } from "./config";
+import { readAll } from "./ledger";
 import { cvToMarkdown, wordCount } from "./cv-eval/text";
 import {
   ablate,
@@ -42,7 +42,7 @@ JSON Resume files in variants/<name>.json; screeners see them rendered as markdo
   ablate [base] [--only path,..] remove each element in turn; "reject" = removing it loses = it earns its place
   score <variant...> [--rep N] [--jobs group,..]
                                  Sonnet recruiter score per job group + advances (outcome check, never decides)
-  apply <variant>                write the variant to .local/cv.json (.bak kept), or to .local/refine/cv.proposed.json
+  apply <variant>                write the variant to .local/cv.json (.bak kept), or to .agents/skills/refine/.local/cv.proposed.json
                                  when cv.json is generated or a symlink (carry the change to its real source yourself)
   list                           variants, bars, job set
 
@@ -179,7 +179,7 @@ async function main() {
       if (words > orig * 1.03) console.log(`WARNING: ${words} words vs ${orig} originally; check it still fits your page budget`);
       const generated = !!loadConfig().cvRefreshCommand || (existsSync(CV) && lstatSync(CV).isSymbolicLink());
       if (generated) {
-        const out = resolve(REPO_ROOT, ".local/refine/cv.proposed.json");
+        const out = skillData("refine", "cv.proposed.json");
         mkdirSync(resolve(out, ".."), { recursive: true });
         writeFileSync(out, JSON.stringify(cv, null, 2) + "\n");
         console.log(

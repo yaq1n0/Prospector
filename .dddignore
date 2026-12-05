@@ -13,6 +13,7 @@ CLAUDE.md
 # Design docs, maintained by hand
 /ui/DESIGN.md
 /docs-debt-destroyer/*.md
-# docs-debt-destroyer's own labels and prompt
+# docs-debt-destroyer's own labels, prompt and source
 /docs-debt-destroyer/eval/
 /docs-debt-destroyer/prompts/
+/docs-debt-destroyer/src/
