@@ -29,6 +29,15 @@ describe("relevantLocation", () => {
     [["London HQ"], undefined, "London"],
     [["London, EU"], undefined, "London"],
     [["London, United Kingdom"], "on_site", "London (on-site)"],
+    [["Remote"], undefined, "Remote (location unstated)"],
+    [["Anywhere"], undefined, "Remote (location unstated)"],
+    [[], "remote", "Remote (location unstated)"],
+    [["Remote; Remote"], undefined, "Remote (location unstated)"],
+    [["Berlin"], "remote", ""],
+    [["Remote", "Paris"], undefined, ""],
+    [["London", "Global"], undefined, "London"],
+    [["London; Worldwide"], undefined, "London"],
+    [["UK", "Anywhere"], undefined, "UK"],
   ] as const)("%j %s -> %s", (parts, wp, want) => {
     expect(r([...parts], wp)).toBe(want);
   });

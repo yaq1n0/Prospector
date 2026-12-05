@@ -9,7 +9,7 @@ const USAGE = `usage: pnpm ledger <command>
   update <id> '<json patch>'          shallow-merge fields (null removes a field)
   get <id>                            print one job as JSON
   list [--status a,b] [--company x] [--fields id,company,role,status]
-  has <url-or-id>                     exit 0 if in the ledger, 1 if not
+  has <url-or-id>                     prints "<id>: <status>" and exits 0, or "not in ledger" and exits 1
   stats                               counts per status
 statuses: ${STATUSES.join(", ")}
 ledger file: ${ledgerPath()}`;
@@ -89,7 +89,7 @@ async function main() {
     case "has": {
       if (!pos[0]) die("usage: pnpm ledger has <url-or-id>");
       const job = find(pos[0]);
-      if (job) console.log(`${job.id}: ${job.status}`);
+      console.log(job ? `${job.id}: ${job.status}` : "not in ledger");
       process.exit(job ? 0 : 1);
     }
     case "stats": {
