@@ -11,6 +11,9 @@ const CSV = [
   "Swissport GB Limited,Runcorn,Cheshire,Worker (A rating),Skilled Worker",
   "Nestlé UK Ltd,York,,Worker (A rating),Skilled Worker",
   "Ltd,Nowhere,,Worker (A rating),Skilled Worker",
+  "Digital Moneybox Limited,London,,Worker (A rating),Skilled Worker",
+  "AgileBits UK Ltd t/a 1Password,London,,Worker (A rating),Skilled Worker",
+  "Cleo Care Homes Ltd,Leeds,,Worker (A rating),Skilled Worker",
 ].join("\r\n");
 
 const reg = buildRegister(CSV);
@@ -37,6 +40,17 @@ describe("sponsors", () => {
   it("trading name that prefixes the registered name is a candidate, not a yes", () => {
     const r = findSponsor("Globex", reg);
     expect(r).toMatchObject({ suggested: "unknown", match: "Globex Bank Ltd" });
+  });
+
+  it("brand inside a longer legal name is a candidate, never a yes", () => {
+    expect(findSponsor("Moneybox", reg)).toMatchObject({ suggested: "unknown", match: "Digital Moneybox Limited" });
+    const r = findSponsor("1Password", reg);
+    expect(r).toMatchObject({ suggested: "unknown", match: "AgileBits UK Ltd t/a 1Password" });
+    expect(r.candidates[0].score).toBe(0.85);
+  });
+
+  it("short brands don't match words inside other names", () => {
+    expect(findSponsor("Care", reg).suggested).toBe("no");
   });
 
   it("clear non-match", () => {

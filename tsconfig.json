@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "ui", "docs-debt-destroyer", ".agents"]
+  "include": ["src", "ui", "docs-debt-destroyer", ".agents/**/*"]
 }

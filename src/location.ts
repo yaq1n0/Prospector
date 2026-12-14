@@ -3,7 +3,7 @@
 // "In-Office; London, United Kingdom" -> "London (on-site)". Returns "" when nothing is UK-relevant;
 // a bare "Remote" with no country at all gives "Remote (location unstated)", since it may include the UK.
 
-const UK_CITIES = [
+export const UK_CITIES = [
   "London",
   "Cambridge",
   "Oxford",
