@@ -190,6 +190,8 @@ function bigrams(s: string): Set<string> {
  * Score 0..1 of how likely `org` is the company called `query`.
  *  1.0        same after normalisation ("Acme Widgets" = "Acme Widgets Ltd", "AcmeWidgets" = "Acme Widgets")
  *  0.7-0.85   query is the leading word(s) of the registered name ("Globex" -> "Globex Bank Ltd"), minus 0.05 per extra word
+ *  0.85       query is the trading name in "<legal name> t/a <query>"
+ *  0.6-0.75   query (5+ characters) appears later in the registered name ("Moneybox" -> "Digital Moneybox Limited")
  *  <= 0.8     otherwise 0.8 x max(word overlap (Jaccard), character-bigram similarity (Dice)) — catches typos/reorders
  */
 export function score(q: { tokens: string[]; key: string; bigrams: Set<string> }, org: Org): number {
@@ -198,12 +200,26 @@ export function score(q: { tokens: string[]; key: string; bigrams: Set<string> }
   if (org.tokens.length > n && q.tokens.every((t, i) => org.tokens[i] === t)) {
     return Math.max(0.7, 0.9 - 0.05 * (org.tokens.length - n));
   }
+  // Brand inside a longer legal name: "AgileBits UK Ltd t/a 1Password" (trading name: strong), "Digital Moneybox Limited"
+  // (weaker). Distinctive queries only (5+ characters), so "Box" or "Cleo" doesn't match every org containing the word.
+  const at = q.key.length >= 5 ? indexOfRun(org.tokens, q.tokens) : -1;
+  if (at > 0) {
+    const ta = org.tokens.slice(Math.max(0, at - 2), at).join(" ");
+    if (/\b(t a|ta|trading as)$/.test(ta) || org.tokens[at - 1] === "as") return 0.85;
+    return Math.max(0.6, 0.75 - 0.05 * (org.tokens.length - n - 1));
+  }
   const shared = q.tokens.filter((t) => org.tokens.includes(t)).length;
   const jaccard = shared / new Set([...q.tokens, ...org.tokens]).size;
   let common = 0;
   for (const b of q.bigrams) if (org.bigrams.has(b)) common++;
   const dice = (2 * common) / (q.bigrams.size + org.bigrams.size || 1);
   return 0.8 * Math.max(jaccard, dice);
+}
+
+/** Index where `run` appears as consecutive tokens in `tokens`, or -1. */
+function indexOfRun(tokens: string[], run: string[]): number {
+  for (let i = 0; i + run.length <= tokens.length; i++) if (run.every((t, j) => tokens[i + j] === t)) return i;
+  return -1;
 }
 
 /**
